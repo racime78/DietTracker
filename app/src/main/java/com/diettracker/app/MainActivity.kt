@@ -15,10 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.diettracker.app.ui.theme.DietTrackerTheme
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.Button
 
 class MainActivity : ComponentActivity() {
 
@@ -51,6 +50,14 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
         Text("Objectif : $objectif kcal")
         Text("Consommées : $caloriesConsommees kcal")
         Text("Restantes : $caloriesRestantes kcal")
+
+        Button(
+            onClick = {
+                caloriesConsommees += 200
+            }
+        ) {
+            Text("Ajouter 200 kcal")
+        }
     }
 }
 
