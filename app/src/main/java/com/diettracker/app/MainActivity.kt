@@ -58,6 +58,16 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
         ) {
             Text("Ajouter 200 kcal")
         }
+
+        Button(
+            onClick = {
+                if (caloriesConsommees >= 200){
+                    caloriesConsommees -= 200
+                }
+            }
+        ) {
+            Text("Retirer 200 kcal")
+        }
     }
 }
 
