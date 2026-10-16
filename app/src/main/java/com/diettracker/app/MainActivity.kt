@@ -1,5 +1,6 @@
 package com.diettracker.app
 
+import android.R.attr.enabled
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,7 +19,9 @@ import com.diettracker.app.ui.theme.DietTrackerTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.TextField
+import androidx.compose.ui.text.input.KeyboardType
 
 class MainActivity : ComponentActivity() {
 
@@ -70,7 +73,8 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
                 if (caloriesConsommees >= 200){
                     caloriesConsommees -= 200
                 }
-            }
+            },
+            enabled = caloriesConsommees >= 200
         ) {
             Text("Retirer 200 kcal")
         }
@@ -79,15 +83,23 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
             value = caloriesSaisies,
             onValueChange = { nouveauTexte ->
                 caloriesSaisies = nouveauTexte
-            }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            )
+
         )
+
+        Text("Valeur actuelle : [$caloriesSaisies]")
 
         Button(
             onClick = {
                 if (caloriesConverties != null && caloriesConverties > 0){
                     caloriesConsommees = caloriesConsommees + caloriesConverties
+                    caloriesSaisies = ""
                 }
-            }
+            },
+            enabled = caloriesConverties != null && caloriesConverties > 0
         ) {
             Text("Ajouter les calories Saisies")
         }
@@ -95,8 +107,11 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
                 onClick = {
                     if (caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties){
                         caloriesConsommees -= caloriesConverties
+                        caloriesSaisies = ""
+
                     }
-                }
+                },
+                enabled = caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties
             ) {
                 Text("Retirer les calories Saisies")
             }
