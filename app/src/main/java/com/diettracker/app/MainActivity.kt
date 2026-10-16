@@ -18,6 +18,7 @@ import com.diettracker.app.ui.theme.DietTrackerTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextField
 
 class MainActivity : ComponentActivity() {
 
@@ -44,6 +45,11 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
         mutableStateOf(750)
     }
     val caloriesRestantes = objectif - caloriesConsommees
+    var caloriesSaisies by remember {
+        mutableStateOf("")
+    }
+    val caloriesConverties = caloriesSaisies.toIntOrNull()
+
 
     Column (modifier = modifier) {
         // Nos textes seront ici
@@ -68,7 +74,36 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
         ) {
             Text("Retirer 200 kcal")
         }
+
+        TextField(
+            value = caloriesSaisies,
+            onValueChange = { nouveauTexte ->
+                caloriesSaisies = nouveauTexte
+            }
+        )
+
+        Button(
+            onClick = {
+                if (caloriesConverties != null && caloriesConverties > 0){
+                    caloriesConsommees = caloriesConsommees + caloriesConverties
+                }
+            }
+        ) {
+            Text("Ajouter les calories Saisies")
+        }
+            Button(
+                onClick = {
+                    if (caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties){
+                        caloriesConsommees -= caloriesConverties
+                    }
+                }
+            ) {
+                Text("Retirer les calories Saisies")
+            }
+
     }
+
+
 }
 
 @Preview(showBackground = true)
