@@ -22,7 +22,12 @@ import androidx.compose.material3.Button
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.TextField
 import androidx.compose.ui.text.input.KeyboardType
-
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,29 +59,40 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
     val caloriesConverties = caloriesSaisies.toIntOrNull()
 
 
-    Column (modifier = modifier) {
+    Column (
+        modifier = modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         // Nos textes seront ici
         Text("Objectif : $objectif kcal")
         Text("Consommées : $caloriesConsommees kcal")
         Text("Restantes : $caloriesRestantes kcal")
 
-        Button(
-            onClick = {
-                caloriesConsommees += 200
-            }
-        ) {
-            Text("Ajouter 200 kcal")
-        }
+        Spacer(modifier = Modifier.height(24.dp))
 
-        Button(
-            onClick = {
-                if (caloriesConsommees >= 200){
-                    caloriesConsommees -= 200
-                }
-            },
-            enabled = caloriesConsommees >= 200
-        ) {
-            Text("Retirer 200 kcal")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()) {
+
+            Button(
+                onClick = {
+                    caloriesConsommees += 200
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Ajouter 200 kcal")
+            }
+
+            Button(
+                onClick = {
+                    if (caloriesConsommees >= 200){
+                        caloriesConsommees -= 200
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                enabled = caloriesConsommees >= 200
+            ) {
+                Text("Retirer 200 kcal")
+            }
         }
 
         TextField(
@@ -89,8 +105,6 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
             )
 
         )
-
-        Text("Valeur actuelle : [$caloriesSaisies]")
 
         Button(
             onClick = {
