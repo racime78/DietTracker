@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +55,50 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+fun TitreApplication(titre : String, couleur: Color = Color(0xFF174D3A)){
+    Text(text = titre, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = couleur)
+}
+
+@Composable
+fun CarteCalories ( objectif : Int, consommees : Int, restantes : Int, progression : Float, modifier : Modifier = Modifier){
+
+    val vertFonce = Color(0xFF174D3A)
+    val vertSauge = Color(0xFFA9BFA8)
+    val pourcentage = (progression *100).toInt()
+
+        Card(border = BorderStroke(1.dp, vertFonce), shape = RoundedCornerShape(20.dp), modifier = modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = vertSauge), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp))
+    {
+
+        Column(modifier = Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = "Objectif : $objectif kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign=TextAlign.Center)
+
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = vertFonce
+            )
+
+            Row (modifier = Modifier.fillMaxWidth()) {
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text= "Consommées :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
+                    Text( text = "$consommees kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text="Restantes :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
+                    Text( text = "$restantes kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            LinearProgressIndicator(progress = {progression},Modifier.fillMaxWidth(), color = vertFonce, trackColor = Color.White, gapSize = 0.dp)
+            Text("Progression : $pourcentage %", color = vertFonce, modifier = Modifier.fillMaxWidth() ,textAlign = TextAlign.End, fontWeight = FontWeight.Medium)
+
+        }
+
+    }
+}
+
+@Composable
 fun CalorieCounter(modifier: Modifier = Modifier) {
     // Nos variables seront ici
     val objectif = 2000
@@ -65,37 +112,16 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
     val caloriesConverties = caloriesSaisies.toIntOrNull()
     val vertFonce = Color(0xFF174D3A)
     val vertSauge = Color(0xFFA9BFA8)
-
+    val progression = (caloriesConsommees /objectif.toFloat()).coerceIn(0f, 1f)
+    val pourcentage = (progression * 100).toInt()
 
     Column (
         modifier = modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Card(
-            border = BorderStroke(1.dp, vertFonce),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = vertSauge)
-        ) {
-            Column(modifier = Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = "Objectif : $objectif kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-
-                Row (modifier = Modifier.fillMaxWidth()) {
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text= "Consommées :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
-                        Text( text = "$caloriesConsommees kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text="Restantes :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
-                        Text( text = "$caloriesRestantes kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                }
-
-        }
+        TitreApplication(titre = "DietTracker")
+        CarteCalories(objectif = objectif, consommees = caloriesConsommees, restantes = caloriesRestantes, progression = progression)
 
 
         Spacer(modifier = Modifier.height(24.dp))
