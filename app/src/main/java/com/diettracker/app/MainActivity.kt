@@ -1,33 +1,39 @@
 package com.diettracker.app
 
-import android.R.attr.enabled
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.diettracker.app.ui.theme.DietTrackerTheme
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.Button
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.TextField
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import com.diettracker.app.ui.theme.DietTrackerTheme
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,23 +56,47 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
     // Nos variables seront ici
     val objectif = 2000
     var caloriesConsommees by remember {
-        mutableStateOf(750)
+        mutableIntStateOf(750)
     }
     val caloriesRestantes = objectif - caloriesConsommees
     var caloriesSaisies by remember {
         mutableStateOf("")
     }
     val caloriesConverties = caloriesSaisies.toIntOrNull()
+    val vertFonce = Color(0xFF174D3A)
+    val vertSauge = Color(0xFFA9BFA8)
 
 
     Column (
         modifier = modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Nos textes seront ici
-        Text("Objectif : $objectif kcal")
-        Text("Consommées : $caloriesConsommees kcal")
-        Text("Restantes : $caloriesRestantes kcal")
+
+        Card(
+            border = BorderStroke(1.dp, vertFonce),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = vertSauge)
+        ) {
+            Column(modifier = Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = "Objectif : $objectif kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+
+                Row (modifier = Modifier.fillMaxWidth()) {
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text= "Consommées :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
+                        Text( text = "$caloriesConsommees kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text="Restantes :", color = vertFonce, fontSize = 14.sp, fontWeight = FontWeight.Normal)
+                        Text( text = "$caloriesRestantes kcal", color = vertFonce, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                }
+
+        }
+
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -109,7 +139,7 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
         Button(
             onClick = {
                 if (caloriesConverties != null && caloriesConverties > 0){
-                    caloriesConsommees = caloriesConsommees + caloriesConverties
+                    caloriesConsommees += caloriesConverties
                     caloriesSaisies = ""
                 }
             },
@@ -133,12 +163,4 @@ fun CalorieCounter(modifier: Modifier = Modifier) {
     }
 
 
-}
-
-@Preview(showBackground = true)
-@Composable
-fun CalorieCounterPreview() {
-    DietTrackerTheme {
-        CalorieCounter()
-    }
 }
