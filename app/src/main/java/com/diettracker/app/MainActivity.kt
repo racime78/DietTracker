@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,11 +67,11 @@ class MainActivity : ComponentActivity() {
 fun CalorieCounter(modifier: Modifier = Modifier)
 {
     val objectif = 2000
-    var caloriesConsommees by remember {
+    var caloriesConsommees by rememberSaveable {
         mutableIntStateOf(750)
     }
     val caloriesRestantes = objectif - caloriesConsommees
-    var caloriesSaisies by remember {
+    var caloriesSaisies by rememberSaveable {
         mutableStateOf("")
     }
     val caloriesConverties = caloriesSaisies.toIntOrNull()
@@ -78,8 +81,12 @@ fun CalorieCounter(modifier: Modifier = Modifier)
 
 
     Column (
-        modifier = modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp),
+
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
 
         TitreApplication(titre = "DietTracker")
