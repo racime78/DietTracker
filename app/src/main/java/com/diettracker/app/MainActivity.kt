@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,37 +13,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.diettracker.app.ui.theme.DietTrackerTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 
 class MainActivity : ComponentActivity() {
 
@@ -53,32 +44,152 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DietTrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    CalorieCounter(
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                ApplicationDietTracker()
             }
         }
     }
 }
 
 @Composable
-fun CalorieCounter(modifier: Modifier = Modifier)
-{
-    val objectif = 2000
-    var caloriesConsommees by rememberSaveable {
-        mutableIntStateOf(750)
+fun ApplicationDietTracker() {
+
+    var pageActuelle by rememberSaveable {
+        mutableStateOf("Accueil")
     }
+
+    val aliments = remember {
+        mutableStateListOf(
+            Aliment("Riz", 250),
+            Aliment("Poulet", 180),
+            Aliment("Pomme", 80)
+        )
+    }
+
+    var objectif by rememberSaveable {
+        mutableIntStateOf(2000)
+    }
+
+    var caloriesManuelles by rememberSaveable {
+        mutableIntStateOf(0)
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+
+        bottomBar = {
+            NavigationBar {
+
+                listOf("Accueil", "Produits", "Progression", "Profil").forEach { page ->
+
+                    NavigationBarItem(
+                        selected = pageActuelle == page,
+                        onClick = {
+                            pageActuelle = page
+                        },
+                        icon = {
+                            Text(
+                                when (page) {
+                                    "Accueil" -> "🏠"
+                                    "Produits" -> "🔎"
+                                    "Progression" -> "📷"
+                                    else -> "👤"
+                                }
+                            )
+                        },
+                        label = {
+                            Text(page)
+                        }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+
+        when (pageActuelle) {
+
+            "Accueil" -> CalorieCounter(
+                aliments = aliments,
+                objectif = objectif,
+                modifierObjectif = { nouvelleValeur ->
+                    objectif = nouvelleValeur
+                },
+                caloriesManuelles = caloriesManuelles,
+                modifierCaloriesManuelles = { nouvelleValeur ->
+                    caloriesManuelles = nouvelleValeur
+                },
+                modifier = Modifier.padding(innerPadding)
+            )
+
+            "Produits" -> EcranProduits(
+                modifier = Modifier.padding(innerPadding)
+            )
+
+            "Progression" -> EcranProgression(
+                modifier = Modifier.padding(innerPadding)
+            )
+
+            "Profil" -> EcranProfil(
+                modifier = Modifier.padding(innerPadding)
+            )
+        }
+    }
+}
+
+@Composable
+fun CalorieCounter(
+    aliments: MutableList<Aliment>,
+    objectif: Int,
+    modifierObjectif: (Int) -> Unit,
+    caloriesManuelles: Int,
+    modifierCaloriesManuelles: (Int) -> Unit,
+    modifier: Modifier = Modifier
+)
+{
+// Calcul automatique des calories
+
+    val caloriesJournal = aliments.sumOf { aliment ->
+        aliment.calories
+    }
+
+    val caloriesConsommees = caloriesJournal + caloriesManuelles
+
     val caloriesRestantes = objectif - caloriesConsommees
-    var caloriesSaisies by rememberSaveable {
+
+    val progression = (caloriesConsommees / objectif.toFloat())
+        .coerceIn(0f, 1f)
+
+// 4. Saisie des nouveaux aliments
+    var nomAlimentSaisi by rememberSaveable {
         mutableStateOf("")
     }
-    val caloriesConverties = caloriesSaisies.toIntOrNull()
-    val progression = (caloriesConsommees /objectif.toFloat()).coerceIn(0f, 1f)
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
 
+    var caloriesAlimentSaisies by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val caloriesAlimentConverties = caloriesAlimentSaisies.toIntOrNull()
+
+    var caloriesManuellesSaisies by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val caloriesManuellesConverties = caloriesManuellesSaisies.toIntOrNull()
+
+// 5. Modification de l'objectif
+    var afficherDialogueObjectif by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var nouvelObjectifSaisi by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val objectifConverti = nouvelObjectifSaisi.toIntOrNull()
+
+// 6. Réinitialisation du journal
+    var afficherDialogueReset by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     Column (
         modifier = modifier
@@ -92,141 +203,211 @@ fun CalorieCounter(modifier: Modifier = Modifier)
         TitreApplication(titre = "DietTracker")
         CarteCalories(objectif = objectif, consommees = caloriesConsommees, restantes = caloriesRestantes, progression = progression)
 
+        Button(
+            onClick = {
+                nouvelObjectifSaisi = objectif.toString()
+                afficherDialogueObjectif = true
+            },
+            modifier = Modifier.fillMaxWidth()
+
+        ) {
+            Text("Modifier mon Objectif")
+        }
+
+        if (afficherDialogueObjectif) {
+            AlertDialog(
+                onDismissRequest = {
+                    afficherDialogueObjectif = false
+                },
+                title = {
+                    Text("Modifier mon objectif")
+                },
+                text ={ OutlinedTextField(
+                    value = nouvelObjectifSaisi,
+                    label = {Text("Objectif quotidien (kcal)")},
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    onValueChange = { nouveauTexte ->
+
+                        if (nouveauTexte.all {it.isDigit()} && nouveauTexte.length <= 5) {
+                            nouvelObjectifSaisi = nouveauTexte
+                        }
+                    },
+                )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = objectifConverti != null && objectifConverti > 0,
+                        onClick = {
+                            if (objectifConverti != null && objectifConverti > 0) {
+                                modifierObjectif(objectifConverti)
+                                afficherDialogueObjectif = false
+                            }
+                        }
+                    ) {
+                        Text("Valider")
+                    }
+                },
+
+                        dismissButton = {
+                    TextButton(
+                        onClick = {
+                                afficherDialogueObjectif = false
+                        }
+                    )
+                    {
+                        Text("Annuler")
+                    }
+                }
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()) {
 
-            Button(
-                onClick = {
-                    caloriesConsommees += 200
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                afficherDialogueReset = true
+            },
+            enabled = caloriesConsommees > 0
+        ) {
+            Text("Réinitialiser les Calories")
+        }
+
+        if (afficherDialogueReset) {
+            AlertDialog(
+                onDismissRequest = {
+                    afficherDialogueReset = false
                 },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Ajouter 200 kcal")
-            }
-
-            Button(
-                onClick = {
-                    if (caloriesConsommees >= 200){
-                        caloriesConsommees -= 200
+                title = {
+                    Text("Confirmer la réinitialisation")
+                },
+                text = {
+                    Text("Voulez-vous vraiment remettre les calories consommées à zéro ?")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            aliments.clear()
+                            modifierCaloriesManuelles(0)
+                            afficherDialogueReset = false
+                        }
+                    )
+                    {
+                        Text("Réinitialiser")
                     }
                 },
-                modifier = Modifier.weight(1f),
-                enabled = caloriesConsommees >= 200
-            ) {
-                Text("Retirer 200 kcal")
+                        dismissButton = {
+                    TextButton(
+                        onClick = {
+                            afficherDialogueReset = false
+                        }
+                    )
+                    {
+                        Text("Annuler")
+                    }
+                }
+
+
+            )
+        }
+
+        Text("Journal Alimentaire")
+        aliments.forEach { aliment ->
+            Row (
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            )
+            {
+                Text("${aliment.nom} : ${aliment.calories} kcal")
+                Button(
+                    onClick = {aliments.remove(aliment)}
+                ) {
+                  Text("Supprimer")
+                }
             }
+        }
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                aliments.add(Aliment("Banane", 105))
+            }
+        )
+        {
+            Text("Ajouter une Banane")
         }
 
         OutlinedTextField(
-            value = caloriesSaisies,
-            label = { Text("Calorie à ajouter ou retirer") },
-            placeholder = { Text("Ex : 250") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            supportingText = {
-                Text("${caloriesSaisies.length} / 5", modifier = Modifier.fillMaxWidth(),textAlign = TextAlign.End)
-            },
+            value = nomAlimentSaisi,
             onValueChange = { nouveauTexte ->
-
-                if (nouveauTexte.all {it.isDigit()} && nouveauTexte.length <= 5) {
-                    caloriesSaisies = nouveauTexte
-                }
+                nomAlimentSaisi = nouveauTexte
             },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done
+            label = {Text("Nom de l'aliment'")},
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            ),
-                    keyboardActions = KeyboardActions(
-                    onDone = {
-                        keyboardController?.hide()
-                        focusManager.clearFocus()
+        OutlinedTextField(
+            value = caloriesAlimentSaisies,
+            onValueChange = { nouveauTexte ->
+                    if (nouveauTexte.all {it.isDigit()} && nouveauTexte.length <= 5) {
+                        caloriesAlimentSaisies = nouveauTexte
                     }
-                    ),
-
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Calories"
-                )
-                    },
-
-
-            trailingIcon = {
-
-                if (caloriesSaisies.isNotEmpty()) {
-
-                    IconButton(
-                        onClick = {
-                            caloriesSaisies = ""
-                        }
-
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = "Effacer la saisie"
-                        )
-
-                      }
-                }
-            }
-
-
+                },
+            label = {Text("Calorie (kcal)")},
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Button(
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                disabledContentColor = MaterialTheme.colorScheme.onSurface
-            ),
             modifier = Modifier.fillMaxWidth(),
             onClick = {
-                if (caloriesConverties != null && caloriesConverties > 0){
-                    caloriesConsommees += caloriesConverties
-                    caloriesSaisies = ""
+                if (nomAlimentSaisi.isNotBlank() && caloriesAlimentConverties != null && caloriesAlimentConverties > 0){
+                    aliments.add(Aliment(nomAlimentSaisi.trim(), caloriesAlimentConverties))
+                    nomAlimentSaisi = ""
+                    caloriesAlimentSaisies = ""
                 }
             },
-            enabled = caloriesConverties != null && caloriesConverties > 0
-        ) {
-            Text("Ajouter les calories Saisies")
+            enabled = nomAlimentSaisi.isNotBlank() && caloriesAlimentConverties != null && caloriesAlimentConverties > 0
+
+        )
+        {
+            Text("Enregistrer l'aliment")
         }
 
-        OutlinedButton(
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.primary,
-                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            ),
+        OutlinedTextField(
+            value = caloriesManuellesSaisies,
+            onValueChange = { nouveauTexte ->
 
-            border = BorderStroke(
-                width = 1.dp,
-                 color = if(caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties){
-                    MaterialTheme.colorScheme.primary
-                } else{
-                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                if (nouveauTexte.all {it.isDigit()} && nouveauTexte.length <= 5) {
+                    caloriesManuellesSaisies = nouveauTexte
                 }
+            },
+            label = {Text("Ajout manuel (kcal)")},
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
             ),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-                onClick = {
-                    if (caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties){
-                        caloriesConsommees -= caloriesConverties
-                        caloriesSaisies = ""
-
-                    }
-                },
-                enabled = caloriesConverties != null && caloriesConverties > 0 && caloriesConsommees >= caloriesConverties,
-                modifier = Modifier.fillMaxWidth()
-                ) {
-                Text("Retirer les calories Saisies")
-            }
-
-
-
-
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                if (caloriesManuellesConverties != null && caloriesManuellesConverties > 0) {
+                    modifierCaloriesManuelles(caloriesManuelles + caloriesManuellesConverties)
+                    caloriesManuellesSaisies = ""
+                }
+            },
+            enabled = caloriesManuellesConverties != null && caloriesManuellesConverties > 0
+        ) {
+            Text("Ajouter les calories")
+        }
 
     }
 
