@@ -121,6 +121,9 @@ fun ApplicationDietTracker() {
             )
 
             "Produits" -> EcranProduits(
+                ajouterAliment = { nouvelAliment ->
+                    aliments.add(nouvelAliment)
+                },
                 modifier = Modifier.padding(innerPadding)
             )
 
