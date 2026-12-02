@@ -34,19 +34,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.diettracker.app.ui.theme.DietTrackerTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import com.diettracker.app.profil.EcranProfil
+import android.content.Intent
+import io.github.jan.supabase.auth.handleDeeplinks
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        supabase.handleDeeplinks(intent)
         enableEdgeToEdge()
         setContent {
             DietTrackerTheme {
                 ApplicationDietTracker()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+
+        setIntent(intent)
+
+        supabase.handleDeeplinks(intent)
     }
 }
 
@@ -77,32 +87,15 @@ fun ApplicationDietTracker() {
         modifier = Modifier.fillMaxSize(),
 
         bottomBar = {
-            NavigationBar {
 
-                listOf("Accueil", "Produits", "Progression", "Profil").forEach { page ->
-
-                    NavigationBarItem(
-                        selected = pageActuelle == page,
-                        onClick = {
-                            pageActuelle = page
-                        },
-                        icon = {
-                            Text(
-                                when (page) {
-                                    "Accueil" -> "🏠"
-                                    "Produits" -> "🔎"
-                                    "Progression" -> "📷"
-                                    else -> "👤"
-                                }
-                            )
-                        },
-                        label = {
-                            Text(page)
-                        }
-                    )
+            BarreNavigation(
+                pageActuelle = pageActuelle,
+                changerPage = {
+                    pageActuelle = it
                 }
-            }
+            )
         }
+
     ) { innerPadding ->
 
         when (pageActuelle) {
@@ -132,6 +125,7 @@ fun ApplicationDietTracker() {
             )
 
             "Profil" -> EcranProfil(
+                objectif = objectif,
                 modifier = Modifier.padding(innerPadding)
             )
         }
