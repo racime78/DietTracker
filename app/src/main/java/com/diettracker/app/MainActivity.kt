@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.diettracker.app.ui.theme.DietTrackerTheme
 import com.diettracker.app.profil.EcranProfil
 import android.content.Intent
+import com.diettracker.app.progression.EcranProgression
 import io.github.jan.supabase.auth.handleDeeplinks
 
 class MainActivity : ComponentActivity() {
@@ -121,6 +122,11 @@ fun ApplicationDietTracker() {
             )
 
             "Progression" -> EcranProgression(
+
+                allerAuProfil = {
+                    pageActuelle = "Profil"
+                },
+
                 modifier = Modifier.padding(innerPadding)
             )
 

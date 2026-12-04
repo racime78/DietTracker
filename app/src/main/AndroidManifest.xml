@@ -13,6 +13,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DietTracker">
+
         <activity
             android:name=".MainActivity"
             android:launchMode="singleTop"
@@ -36,6 +37,18 @@
                     android:host="confirmation" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chemins_photos" />
+
+        </provider>
     </application>
 
 </manifest>
