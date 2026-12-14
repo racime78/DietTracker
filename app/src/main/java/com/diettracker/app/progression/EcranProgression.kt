@@ -20,9 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diettracker.app.supabase
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.status.SessionStatus
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 
 @Composable
@@ -31,14 +29,10 @@ fun EcranProgression(
     modifier: Modifier = Modifier
 ) {
 
-    val statutSession by supabase.auth.sessionStatus.collectAsState()
+    val progressionViewModel: ProgressionViewModel = viewModel()
+    val uiState = progressionViewModel.uiState
 
-    val utilisateurConnecte =
-        statutSession is SessionStatus.Authenticated
-
-    val utilisateur = supabase.auth.currentUserOrNull()
-
-    if (statutSession is SessionStatus.Initializing) {
+    if (uiState.chargementSession) {
 
         Box(
             modifier = modifier
@@ -52,14 +46,12 @@ fun EcranProgression(
             )
         }
 
-    } else if (utilisateurConnecte && utilisateur != null) {
+    } else if (uiState.utilisateurConnecte) {
 
-        key(utilisateur.id) {
-
-            ContenuProgression(
-                modifier = modifier
-            )
-        }
+        ContenuProgression(
+            viewModel = progressionViewModel,
+            modifier = modifier
+        )
 
     } else {
 
@@ -149,32 +141,20 @@ fun EcranProgression(
 
 @Composable
 fun ContenuProgression(
+    viewModel: ProgressionViewModel,
     modifier: Modifier = Modifier
 ) {
 
-    // 1. Variables
-
     val context = LocalContext.current
-
-    var listePhotos by remember {
-        mutableStateOf(
-            recupererPhotosProgression(context)
-        )
-    }
+    val uiState = viewModel.uiState
 
     var cheminPhoto by rememberSaveable {
         mutableStateOf("")
     }
 
-    var message by remember {
-        mutableStateOf("")
+    LaunchedEffect(Unit) {
+        viewModel.chargerPhotos(context)
     }
-
-    var photoSelectionnee by remember {
-        mutableStateOf<File?>(null)
-    }
-
-    // 2. Récupération de la photo
 
     val ouvrirCamera = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -184,26 +164,15 @@ fun ContenuProgression(
 
             val fichier = File(cheminPhoto)
 
-            if (resultat && fichier.length() > 0) {
-
-                listePhotos = recupererPhotosProgression(context)
-
-                message = "Photo enregistrée"
-
-            } else {
-
-                fichier.delete()
-
-                listePhotos = recupererPhotosProgression(context)
-
-                message = "Prise de photo annulée ou échouée"
-            }
+            viewModel.traiterResultatCamera(
+                context = context,
+                fichier = fichier,
+                resultat = resultat
+            )
 
             cheminPhoto = ""
         }
     }
-
-    // 3. Interface graphique
 
     Column(
         modifier = modifier
@@ -228,8 +197,6 @@ fun ContenuProgression(
         )
 
         Spacer(modifier = Modifier.height(20.dp))
-
-        // 4. Carte principale
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -270,8 +237,8 @@ fun ContenuProgression(
                     Column {
 
                         Text(
-                            text = "${listePhotos.size} photo" +
-                                    if (listePhotos.size > 1) "s" else "",
+                            text = "${uiState.nombrePhotos} photo" +
+                                    if (uiState.nombrePhotos > 1) "s" else "",
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -289,6 +256,8 @@ fun ContenuProgression(
 
                 Button(
                     onClick = {
+
+                        viewModel.effacerMessages()
 
                         try {
 
@@ -311,9 +280,13 @@ fun ContenuProgression(
 
                             cheminPhoto = ""
 
-                            message = "Impossible d'ouvrir la caméra"
+                            viewModel.afficherErreur(
+                                "Impossible d'ouvrir la caméra"
+                            )
                         }
                     },
+
+                    enabled = !uiState.chargement,
 
                     modifier = Modifier
                         .fillMaxWidth()
@@ -342,27 +315,29 @@ fun ContenuProgression(
             }
         }
 
-        if (message.isNotEmpty()) {
+        if (uiState.message.isNotEmpty()) {
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = message,
+                text = uiState.message,
                 fontSize = 13.sp,
-                color = if (
-                    message == "Photo enregistrée" ||
-                    message == "Photo supprimée"
-                ) {
-                    Color(0xFF206B47)
-                } else {
-                    Color(0xFFB84040)
-                }
+                color = Color(0xFF206B47)
+            )
+        }
+
+        if (uiState.erreur.isNotEmpty()) {
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = uiState.erreur,
+                fontSize = 13.sp,
+                color = Color(0xFFB84040)
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-
-        // 5. Historique
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -386,7 +361,46 @@ fun ContenuProgression(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (listePhotos.isEmpty()) {
+        if (uiState.chargement) {
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                CircularProgressIndicator(
+                    color = Color(0xFF206B47)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Chargement des photos...",
+                    color = Color(0xFF6B7280),
+                    fontSize = 14.sp
+                )
+            }
+
+        } else if (
+            uiState.erreur == "Impossible de charger les photos"
+        ) {
+
+            Button(
+                onClick = {
+                    viewModel.chargerPhotos(context)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF206B47)
+                )
+            ) {
+
+                Text("Réessayer")
+            }
+
+        } else if (uiState.galerieVide) {
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -432,10 +446,10 @@ fun ContenuProgression(
         } else {
 
             GalerieProgression(
-                listePhotos = listePhotos,
+                listePhotos = uiState.listePhotos,
 
                 selectionnerPhoto = { fichier ->
-                    photoSelectionnee = fichier
+                    viewModel.selectionnerPhoto(fichier)
                 },
 
                 modifier = Modifier.weight(1f)
@@ -443,9 +457,7 @@ fun ContenuProgression(
         }
     }
 
-    // 6. Consultation et suppression
-
-    val fichierSelectionne = photoSelectionnee
+    val fichierSelectionne = uiState.photoSelectionnee
 
     if (fichierSelectionne != null) {
 
@@ -454,25 +466,14 @@ fun ContenuProgression(
             fichier = fichierSelectionne,
 
             fermer = {
-                photoSelectionnee = null
+                viewModel.fermerPhoto()
             },
 
             supprimer = {
-
-                if (supprimerPhotoProgression(fichierSelectionne)) {
-
-                    listePhotos = recupererPhotosProgression(context)
-
-                    photoSelectionnee = null
-
-                    message = "Photo supprimée"
-
-                } else {
-
-                    photoSelectionnee = null
-
-                    message = "Impossible de supprimer la photo"
-                }
+                viewModel.supprimerPhoto(
+                    context,
+                    fichierSelectionne
+                )
             }
         )
     }

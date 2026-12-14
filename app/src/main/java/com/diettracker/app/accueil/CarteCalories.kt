@@ -1,4 +1,4 @@
-package com.diettracker.app
+package com.diettracker.app.accueil
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +24,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diettracker.app.ui.theme.DietTrackerTheme
-import androidx.compose.foundation.layout.padding
 
 @Composable
 fun CarteCalories ( objectif : Int, consommees : Int, restantes : Int, progression : Float, modifier : Modifier = Modifier)
