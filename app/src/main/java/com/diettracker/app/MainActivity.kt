@@ -89,7 +89,6 @@ fun ApplicationDietTracker() {
             )
 
             "Progression" -> EcranProgression(
-                allerAuProfil = { pageActuelle = "Profil" },
                 modifier = Modifier.padding(innerPadding)
             )
 
