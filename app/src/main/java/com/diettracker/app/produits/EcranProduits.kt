@@ -1,15 +1,15 @@
 package com.diettracker.app.produits
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -20,125 +20,96 @@ fun EcranProduits(
     ajouterAliment: (Aliment) -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    // 1. Récupération du ViewModel et du UiState
-
-    val produitsViewModel: ProduitsViewModel = viewModel()
-
-    val uiState = produitsViewModel.uiState
-
-    // 2. Interface
+    val modele: ProduitsViewModel = viewModel()
+    val etat = modele.uiState
+    val clavierNumerique = KeyboardOptions(keyboardType = KeyboardType.Number)
+    val couleursBoutons = ButtonDefaults.buttonColors(
+        containerColor = Color(0xFF206B47),
+        contentColor = Color.White
+    )
 
     Column(
-        modifier = modifier.padding(16.dp)
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        Text("Recherche de produits - Open Food Facts")
+        Text("Produits", style = MaterialTheme.typography.headlineMedium)
+        Text("Saisissez un code-barres pour rechercher un produit sur Open Food Facts.")
 
         OutlinedTextField(
-            value = uiState.codeBarres,
-
-            onValueChange = { nouveauTexte ->
-                produitsViewModel.modifierCodeBarres(nouveauTexte)
+            value = etat.codeBarres,
+            onValueChange = modele::modifierCodeBarres,
+            label = { Text("Code-barres") },
+            supportingText = {
+                Text("Pour tester la recherche, saisissez le code-barres du Nutella 400 g : 3017620422003")
             },
-
-            label = {
-                Text("Code-barres du produit")
-            },
-
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
-
+            keyboardOptions = clavierNumerique,
             singleLine = true,
-
-            enabled = !uiState.chargement
+            enabled = !etat.chargement,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Button(
-            enabled = uiState.codeBarres.isNotBlank()
-                    && !uiState.chargement,
-
-            onClick = {
-                produitsViewModel.lancerRecherche()
+            onClick = modele::lancerRecherche,
+            enabled = etat.codeBarres.isNotBlank() && !etat.chargement,
+            colors = couleursBoutons,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (etat.chargement) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Default.Search, contentDescription = null)
             }
-        ) {
-            Text("Rechercher")
+            Spacer(Modifier.width(8.dp))
+            Text(if (etat.chargement) "Recherche en cours…" else "Rechercher")
         }
 
-        // 3. Affichage des différents états
+        if (etat.erreur.isNotBlank()) {
+            Text(etat.erreur, color = MaterialTheme.colorScheme.error)
+        } else if (etat.caloriesPour100g >= 0) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(etat.nomProduit, style = MaterialTheme.typography.titleLarge)
+                    Text("${etat.caloriesPour100g} kcal pour 100 g")
 
-        if (uiState.chargement) {
+                    OutlinedTextField(
+                        value = etat.quantiteSaisie,
+                        onValueChange = modele::modifierQuantite,
+                        label = { Text("Quantité consommée (g)") },
+                        keyboardOptions = clavierNumerique,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-            CircularProgressIndicator()
-
-            Text("Recherche en cours...")
-
-        } else if (uiState.erreur.isNotBlank()) {
-
-            Text(
-                text = uiState.erreur,
-                color = MaterialTheme.colorScheme.error
-            )
-
-        } else if (uiState.resultat.isNotBlank()) {
-
-            Text(uiState.resultat)
-
-        } else {
-
-            Text("Saisissez un code-barres pour rechercher un produit.")
-        }
-
-        // 4. Quantité consommée
-
-        OutlinedTextField(
-            value = uiState.quantiteSaisie,
-
-            onValueChange = { nouveauTexte ->
-                produitsViewModel.modifierQuantite(nouveauTexte)
-            },
-
-            label = {
-                Text("Quantité consommée (g)")
-            },
-
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
-
-            singleLine = true,
-
-            enabled = !uiState.chargement
-        )
-
-        // 5. Affichage des calories
-
-        if (
-            uiState.quantite > 0 &&
-            uiState.caloriesPour100g >= 0 &&
-            !uiState.chargement
-        ) {
-
-            Text(
-                "Calories consommées : %.1f kcal"
-                    .format(uiState.caloriesCalculees)
-            )
-
-            // 6. Ajout au journal alimentaire
-
-            Button(
-                onClick = {
-
-                    val aliment = produitsViewModel.creerAliment()
-
-                    if (aliment != null) {
-                        ajouterAliment(aliment)
+                    if (etat.quantite > 0) {
+                        Text(
+                            text = "%.1f kcal pour cette portion".format(etat.caloriesCalculees),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Button(
+                            onClick = {
+                                val aliment = modele.creerAliment()
+                                if (aliment != null) {
+                                    ajouterAliment(aliment)
+                                }
+                            },
+                            colors = couleursBoutons,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ajouter au journal")
+                        }
                     }
                 }
-            ) {
-                Text("Ajouter au journal alimentaire")
             }
+        } else if (etat.resultat.isNotBlank()) {
+            Text(etat.resultat, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
